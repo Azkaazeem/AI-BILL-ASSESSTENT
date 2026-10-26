@@ -1,0 +1,7 @@
+{
+  "name": "AI Bill Reader & Assistant",
+  "description": "Smart, accurate AI-powered utility bill reader and assistant with multimodal document analysis, multi-language support, and chat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+

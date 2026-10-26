@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --bg-main: #ffffff;
+    --bg-secondary: #f4f4f5;
+    --bg-hover: #e4e4e7;
+    --border-color: #e4e4e7;
+    --text-primary: #09090b;
+    --text-secondary: #71717a;
+    color-scheme: light;
+  }
+
+  .dark,
+  [data-theme="dark"] {
+    --bg-main: #09090b;
+    --bg-secondary: #18181b;
+    --bg-hover: #27272a;
+    --border-color: #27272a;
+    --text-primary: #fafafa;
+    --text-secondary: #a1a1aa;
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    @apply antialiased bg-white dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    height: 100%;
+    width: 100%;
+    overscroll-behavior-y: none;
+  }
+
+  /* Enforce minimum rounding across elements (3-4px) */
+  button, input, select, textarea {
+    border-radius: 4px;
+  }
+
+  /* Critical fix: Ensure select options are crystal clear across all mobile and desktop browsers */
+  select {
+    color-scheme: light dark;
+  }
+  .dark select,
+  [data-theme="dark"] select {
+    color-scheme: dark;
+  }
+  select option {
+    background-color: #ffffff;
+    color: #09090b;
+  }
+  .dark select option,
+  [data-theme="dark"] select option {
+    background-color: #18181b !important;
+    color: #fafafa !important;
+  }
+}
+
+/* Hide scrollbar utility for mobile horizontal tabs */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.3);
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(161, 161, 170, 0.5);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(113, 113, 122, 0.4);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(113, 113, 122, 0.6);
+}
+
+/* Markdown prose styling */
+.markdown-content p {
+  margin-bottom: 0.75rem;
+  line-height: 1.6;
+}
+.markdown-content p:last-child {
+  margin-bottom: 0;
+}
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3 {
+  font-weight: 600;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+.markdown-content ul {
+  list-style-type: disc;
+  padding-left: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+.markdown-content ol {
+  list-style-type: decimal;
+  padding-left: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+.markdown-content li {
+  margin-bottom: 0.25rem;
+}
+.markdown-content strong {
+  font-weight: 600;
+}
+.markdown-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+}
+.markdown-content th,
+.markdown-content td {
+  border: 1px solid rgba(161, 161, 170, 0.25);
+  padding: 0.4rem 0.65rem;
+}
+.markdown-content th {
+  background: rgba(161, 161, 170, 0.08);
+  font-weight: 600;
+}
+.dark .markdown-content th {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* SweetAlert custom styling - minimal 4px radius, monochrome */
+.swal2-popup.dark-swal {
+  background: #18181b !important;
+  color: #fafafa !important;
+  border: 1px solid #27272a !important;
+  border-radius: 4px !important;
+}
+.swal2-popup {
+  border-radius: 4px !important;
+}
+.swal2-popup .swal2-title {
+  color: inherit !important;
+  font-size: 1.1rem !important;
+}
+.swal2-popup .swal2-html-container {
+  color: inherit !important;
+  font-size: 0.85rem !important;
+}
+.swal2-confirm, .swal2-cancel {
+  border-radius: 4px !important;
+}
