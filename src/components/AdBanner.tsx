@@ -72,7 +72,7 @@ const ADS = [
 export const AdBanner: React.FC<AdBannerProps> = ({ position = 'bottom' }) => {
   const { user, setIsUpgradeModalOpen, setCurrentView } = useApp();
   const [currentAdIndex, setCurrentAdIndex] = useState(0);
-  const [adSenseLoaded, setAdSenseLoaded] = useState(false);
+  const [isAdFilled, setIsAdFilled] = useState(false);
   const adRef = useRef<HTMLModElement | null>(null);
 
   // If user is already on Business/Plaza Pro tier, NEVER show any ads!
@@ -82,20 +82,36 @@ export const AdBanner: React.FC<AdBannerProps> = ({ position = 'bottom' }) => {
 
   const rawClientId = import.meta.env.VITE_GOOGLE_ADSENSE_CLIENT_ID || 'ca-pub-9586319553013301';
   const clientId = rawClientId.startsWith('ca-pub-') ? rawClientId : `ca-pub-${rawClientId}`;
-  const slotId = import.meta.env.VITE_GOOGLE_ADSENSE_SLOT_ID || '';
-  const hasRealAdSense = clientId && clientId.startsWith('ca-pub-') && clientId !== 'ca-pub-XXXXXXXXXXXXXXXX' && slotId;
+  const slotId = import.meta.env.VITE_GOOGLE_ADSENSE_SLOT_ID || '1518815315';
+  const hasRealAdSense = Boolean(clientId && clientId.startsWith('ca-pub-') && clientId !== 'ca-pub-XXXXXXXXXXXXXXXX' && slotId);
 
   useEffect(() => {
-    if (hasRealAdSense && adRef.current) {
-      try {
-        const adsbygoogle = (window as unknown as { adsbygoogle?: Array<Record<string, unknown>> }).adsbygoogle || [];
-        adsbygoogle.push({});
-        (window as unknown as { adsbygoogle?: Array<Record<string, unknown>> }).adsbygoogle = adsbygoogle;
-        setAdSenseLoaded(true);
-      } catch {
-        setAdSenseLoaded(false);
-      }
+    if (!hasRealAdSense || !adRef.current) return;
+
+    try {
+      const adsbygoogle = (window as unknown as { adsbygoogle?: Array<Record<string, unknown>> }).adsbygoogle || [];
+      adsbygoogle.push({});
+      (window as unknown as { adsbygoogle?: Array<Record<string, unknown>> }).adsbygoogle = adsbygoogle;
+    } catch {
+      // Ad blocker or script error
     }
+
+    // Monitor for actual filled ad status from Google AdSense
+    const el = adRef.current;
+    const observer = new MutationObserver(() => {
+      const status = el.getAttribute('data-ad-status');
+      if (status === 'filled') {
+        setIsAdFilled(true);
+      } else if (status === 'unfilled') {
+        setIsAdFilled(false);
+      }
+    });
+
+    observer.observe(el, { attributes: true, attributeFilter: ['data-ad-status'] });
+
+    return () => {
+      observer.disconnect();
+    };
   }, [hasRealAdSense, position]);
 
   const ad = ADS[currentAdIndex];
@@ -105,20 +121,20 @@ export const AdBanner: React.FC<AdBannerProps> = ({ position = 'bottom' }) => {
     if (ad.id === 'plaza' || ad.link === '#upgrade') {
       setCurrentView('business');
     } else {
-      // Cycle to next personalized ad
       setCurrentAdIndex((prev) => (prev + 1) % ADS.length);
     }
   };
 
   if (position === 'sidebar') {
     return (
-      <div className={`mx-2.5 my-2 p-3 rounded-xl border bg-gradient-to-br ${ad.accent} shadow-sm text-xs relative overflow-hidden transition-all duration-300`}>
+      <div className="mx-2.5 my-2">
+        {/* Real Google AdSense Unit (only shown when Google actually fills with real ad creative) */}
         {hasRealAdSense && (
-          <div className="mb-2 overflow-hidden min-h-[90px] flex items-center justify-center bg-white/40 dark:bg-black/20 rounded">
+          <div className={isAdFilled ? 'block mb-2 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800' : 'hidden'}>
             <ins
               ref={adRef}
               className="adsbygoogle"
-              style={{ display: 'block', width: '100%' }}
+              style={{ display: 'block', width: '100%', minHeight: '120px' }}
               data-ad-client={clientId}
               data-ad-slot={slotId}
               data-ad-format="auto"
@@ -127,8 +143,9 @@ export const AdBanner: React.FC<AdBannerProps> = ({ position = 'bottom' }) => {
           </div>
         )}
 
-        {(!hasRealAdSense || !adSenseLoaded) && (
-          <>
+        {/* Beautiful, colourful fallback card (ALWAYS visible until Google account review is completed and ad is filled) */}
+        {!isAdFilled && (
+          <div className={`p-3 rounded-xl border bg-gradient-to-br ${ad.accent} shadow-sm text-xs relative overflow-hidden transition-all duration-300`}>
             <div className="flex items-center justify-between text-[10px] mb-1.5">
               <span className={`font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${ad.badgeColor}`}>
                 {ad.tag}
@@ -140,7 +157,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({ position = 'bottom' }) => {
                 Ad-Free Pro
               </button>
             </div>
-            <p className="font-bold text-zinc-900 dark:text-white line-clamp-2 text-xs mb-2">
+            <p className="font-bold text-zinc-900 dark:text-white line-clamp-2 text-xs mb-2 leading-relaxed">
               {ad.title}
             </p>
             <button
@@ -150,7 +167,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({ position = 'bottom' }) => {
               <span>{ad.cta}</span>
               <ChevronRight className="w-3 h-3" />
             </button>
-          </>
+          </div>
         )}
       </div>
     );
@@ -158,79 +175,79 @@ export const AdBanner: React.FC<AdBannerProps> = ({ position = 'bottom' }) => {
 
   return (
     <div className="w-full shrink-0 border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#09090b] px-3 py-2 transition-all">
-      <div className={`max-w-4xl mx-auto rounded-xl border bg-gradient-to-r ${ad.accent} p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs relative`}>
-        {hasRealAdSense && (
-          <div className="w-full overflow-hidden min-h-[60px] flex items-center justify-center">
-            <ins
-              ref={adRef}
-              className="adsbygoogle"
-              style={{ display: 'block', width: '100%' }}
-              data-ad-client={clientId}
-              data-ad-slot={slotId}
-              data-ad-format="auto"
-              data-full-width-responsive="true"
-            />
+      {/* Real Google AdSense Unit (only shown when Google actually fills with real ad creative) */}
+      {hasRealAdSense && (
+        <div className={isAdFilled ? 'max-w-4xl mx-auto mb-2 overflow-hidden flex items-center justify-center' : 'hidden'}>
+          <ins
+            ref={adRef}
+            className="adsbygoogle"
+            style={{ display: 'block', width: '100%', minHeight: '60px' }}
+            data-ad-client={clientId}
+            data-ad-slot={slotId}
+            data-ad-format="auto"
+            data-full-width-responsive="true"
+          />
+        </div>
+      )}
+
+      {/* Beautiful, colourful fallback card (ALWAYS visible until Google account review is completed and ad is filled) */}
+      {!isAdFilled && (
+        <div className={`max-w-4xl mx-auto rounded-xl border bg-gradient-to-r ${ad.accent} p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs relative`}>
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div className={`p-2 ${ad.iconColor} rounded-xl shrink-0 mt-0.5 sm:mt-0 shadow-sm transition-transform hover:scale-105`}>
+              {ad.id === 'solar' ? (
+                <Zap className="w-4 h-4" />
+              ) : ad.id === 'plaza' ? (
+                <Building2 className="w-4 h-4" />
+              ) : ad.id === 'fashion-decor' ? (
+                <ShoppingBag className="w-4 h-4" />
+              ) : (
+                <Sparkles className="w-4 h-4" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${ad.badgeColor}`}>
+                  {ad.tag}
+                </span>
+                <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                  {ad.badge}
+                </span>
+                <button
+                  onClick={() => setCurrentAdIndex((prev) => (prev + 1) % ADS.length)}
+                  className="text-[10px] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 underline cursor-pointer inline-flex items-center gap-1"
+                  title="Next personalized deal"
+                >
+                  <Palette className="w-2.5 h-2.5" /> Next Deal
+                </button>
+              </div>
+              <p className="text-xs font-bold text-zinc-900 dark:text-white truncate">
+                {ad.title}
+              </p>
+              <p className="text-[11px] text-zinc-600 dark:text-zinc-300 line-clamp-1">
+                {ad.desc}
+              </p>
+            </div>
           </div>
-        )}
 
-        {(!hasRealAdSense || !adSenseLoaded) && (
-          <>
-            <div className="flex items-start gap-2.5 min-w-0">
-              <div className={`p-2 ${ad.iconColor} rounded-xl shrink-0 mt-0.5 sm:mt-0 shadow-sm transition-transform hover:scale-105`}>
-                {ad.id === 'solar' ? (
-                  <Zap className="w-4 h-4" />
-                ) : ad.id === 'plaza' ? (
-                  <Building2 className="w-4 h-4" />
-                ) : ad.id === 'fashion-decor' ? (
-                  <ShoppingBag className="w-4 h-4" />
-                ) : (
-                  <Sparkles className="w-4 h-4" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                  <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${ad.badgeColor}`}>
-                    {ad.tag}
-                  </span>
-                  <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400">
-                    {ad.badge}
-                  </span>
-                  <button
-                    onClick={() => setCurrentAdIndex((prev) => (prev + 1) % ADS.length)}
-                    className="text-[10px] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 underline cursor-pointer inline-flex items-center gap-1"
-                    title="Next personalized deal"
-                  >
-                    <Palette className="w-2.5 h-2.5" /> Next Deal
-                  </button>
-                </div>
-                <p className="text-xs font-bold text-zinc-900 dark:text-white truncate">
-                  {ad.title}
-                </p>
-                <p className="text-[11px] text-zinc-600 dark:text-zinc-300 line-clamp-1">
-                  {ad.desc}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-              <button
-                onClick={() => setIsUpgradeModalOpen(true)}
-                className="text-[10px] font-semibold text-zinc-500 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
-                title="Upgrade to Plaza Pro for 100% Ad-Free experience"
-              >
-                Remove Ads
-              </button>
-              <button
-                onClick={handleAction}
-                className={`flex items-center gap-1.5 ${ad.btnColor} font-bold px-3 py-1.5 rounded-lg text-xs shadow-xs transition cursor-pointer active:scale-95`}
-              >
-                <span>{ad.cta}</span>
-                <ExternalLink className="w-3 h-3" />
-              </button>
-            </div>
-          </>
-        )}
-      </div>
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+            <button
+              onClick={() => setIsUpgradeModalOpen(true)}
+              className="text-[10px] font-semibold text-zinc-500 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
+              title="Upgrade to Plaza Pro for 100% Ad-Free experience"
+            >
+              Remove Ads
+            </button>
+            <button
+              onClick={handleAction}
+              className={`flex items-center gap-1.5 ${ad.btnColor} font-bold px-3 py-1.5 rounded-lg text-xs shadow-xs transition cursor-pointer active:scale-95`}
+            >
+              <span>{ad.cta}</span>
+              <ExternalLink className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
