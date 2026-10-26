@@ -80,7 +80,8 @@ export const AdBanner: React.FC<AdBannerProps> = ({ position = 'bottom' }) => {
     return null;
   }
 
-  const clientId = import.meta.env.VITE_GOOGLE_ADSENSE_CLIENT_ID || '';
+  const rawClientId = import.meta.env.VITE_GOOGLE_ADSENSE_CLIENT_ID || 'ca-pub-9586319553013301';
+  const clientId = rawClientId.startsWith('ca-pub-') ? rawClientId : `ca-pub-${rawClientId}`;
   const slotId = import.meta.env.VITE_GOOGLE_ADSENSE_SLOT_ID || '';
   const hasRealAdSense = clientId && clientId.startsWith('ca-pub-') && clientId !== 'ca-pub-XXXXXXXXXXXXXXXX' && slotId;
 
